@@ -1,9 +1,9 @@
 struct BIT {
     vector<int> bit, arr;
-    int n;
+    int _n;
 
     // Construtor vazio: O(N)
-    BIT(int n) : n(n) {
+    BIT(int n) : _n(n) {
         bit.assign(n + 1, 0);
         arr.assign(n + 1, 0);
     }
@@ -18,7 +18,7 @@ struct BIT {
     // Point Add: O(log N)
     void add(int idx, int delta) {
         arr[idx] += delta;
-        for (++idx; idx <= n; idx += (idx & -idx)) {
+        for (++idx; idx <= _n; idx += (idx & -idx)) {
             bit[idx] += delta;
         }
     }
