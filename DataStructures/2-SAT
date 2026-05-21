@@ -1,0 +1,105 @@
+/*
+ * 2-SAT (2-Satisfiability) via Algoritmo de Kosaraju
+ * Variáveis são 0-indexed (0 a n-1).
+ * Representação interna: 
+ *   Nó 2*i     -> i verdadeiro (+i)
+ *   Nó 2*i + 1 -> i falso      (-i)
+ */
+struct two_sat {
+    int n;
+    vector<vector<int>> g, gr;
+    vector<int> comp, order, answer, vis;
+
+    two_sat() {}
+    two_sat(int _n) { init(_n); }
+
+    void init(int _n) {
+        n = _n;
+        g.assign(2 * n, vector<int>());
+        gr.assign(2 * n, vector<int>());
+        comp.assign(2 * n, -1);
+        vis.assign(2 * n, 0);
+        answer.resize(n);
+    }
+
+    // Adiciona aresta direcionada internamente
+    void add_edge(int u, int v) {
+        g[u].pb(v);
+        gr[v].pb(u);
+    }
+
+    // Adiciona cláusula (u OU v)
+    // neg_u, neg_v = true se a variável respectiva for negada na cláusula
+    void add_clause_or(int u, bool neg_u, int v, bool neg_v) {
+        u = 2 * u + (neg_u ? 1 : 0);
+        v = 2 * v + (neg_v ? 1 : 0);
+
+        // Se NÃO u, então v. Se NÃO v, então u.
+        add_edge(u ^ 1, v);
+        add_edge(v ^ 1, u);
+    }
+
+    // Adiciona cláusula (u XOR v): Exatamente UM dos dois é verdadeiro
+    void add_clause_xor(int u, bool neg_u, int v, bool neg_v) {
+        add_clause_or(u, neg_u, v, neg_v);
+        add_clause_or(u, !neg_u, v, !neg_v);
+    }
+
+    // Adiciona cláusula (u XNOR v): Os dois têm o MESMO valor (Equivalência)
+    void add_clause_and(int u, bool neg_u, int v, bool neg_v) {
+        add_clause_or(u, !neg_u, v, neg_v);
+        add_clause_or(u, neg_u, v, !neg_v);
+    }
+
+    // Força uma variável a assumir um valor (true ou false)
+    void force_value(int u, bool neg_u) {
+        add_clause_or(u, neg_u, u, neg_u);
+    }
+
+    void dfs1(int v) {
+        vis[v] = 1;
+        for (auto u : g[v]) {
+            if (!vis[u]) dfs1(u);
+        }
+        order.pb(v);
+    }
+
+    void dfs2(int v, int id) {
+        vis[v] = 2;
+        comp[v] = id;
+        for (auto u : gr[v]) {
+            if (vis[u] == 1) {
+                dfs2(u, id);
+            }
+        }
+    }
+
+    // Retorna true se existe atribuição válida e preenche o vetor `answer`
+    bool satisfiable() {
+        fill(vis.begin(), vis.end(), 0);
+        order.clear();
+
+        for (int i = 0; i < 2 * n; i++) {
+            if (!vis[i]) dfs1(i);
+        }
+
+        int id = 0;
+        for (int i = 2 * n - 1; i >= 0; i--) {
+            int v = order[i];
+            if (vis[v] == 1) {
+                dfs2(v, id);
+                id++;
+            }
+        }
+
+        for (int i = 0; i < n; i++) {
+            if (comp[2 * i] == comp[2 * i + 1]) return false;
+            
+            // O componente com maior ID topológico no grafo de SCCs do Kosaraju 
+            // representa um vértice seguro (sink/ralo) para escolha.
+            answer[i] = (comp[2 * i] > comp[2 * i + 1] ? 1 : 0);
+        }
+
+        return true;
+    }
+};
